@@ -1,0 +1,61 @@
+# Network isolation: internal service only accessible from app and bot
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: internal-isolation
+  namespace: "{{CHALLENGE_NAME}}"
+spec:
+  podSelector:
+    matchLabels:
+      app: internal-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: challenge-app
+        - podSelector:
+            matchLabels:
+              app: admin-bot
+      ports:
+        - port: 5000
+          protocol: TCP
+---
+# Bot: only accessible from app
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bot-isolation
+  namespace: "{{CHALLENGE_NAME}}"
+spec:
+  podSelector:
+    matchLabels:
+      app: admin-bot
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: challenge-app
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+# App: accessible from ingress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: app-access
+  namespace: "{{CHALLENGE_NAME}}"
+spec:
+  podSelector:
+    matchLabels:
+      app: challenge-app
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - port: 3000
+          protocol: TCP

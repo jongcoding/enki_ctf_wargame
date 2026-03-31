@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: "{{CHALLENGE_NAME}}"
+  labels:
+    app: challenge-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: challenge-app
+  template:
+    metadata:
+      labels:
+        app: challenge-app
+    spec:
+      containers:
+        - name: app
+          image: "enki-ctf/{{CHALLENGE_NAME}}-app:latest"
+          ports:
+            - containerPort: 3000
+          env:
+            - name: FLAG
+              valueFrom:
+                configMapKeyRef:
+                  name: challenge-config
+                  key: flag
+            - name: BOT_URL
+              value: "http://bot:8080"
+            - name: INTERNAL_URL
+              value: "http://internal:5000"
+          resources:
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false

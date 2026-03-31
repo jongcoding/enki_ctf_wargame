@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: internal
+  namespace: "{{CHALLENGE_NAME}}"
+  labels:
+    app: internal-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: internal-service
+  template:
+    metadata:
+      labels:
+        app: internal-service
+    spec:
+      containers:
+        - name: internal
+          image: "enki-ctf/{{CHALLENGE_NAME}}-internal:latest"
+          ports:
+            - containerPort: 5000
+          env:
+            - name: FLAG
+              valueFrom:
+                configMapKeyRef:
+                  name: challenge-config
+                  key: flag
+            - name: INTERNAL_SECRET
+              valueFrom:
+                configMapKeyRef:
+                  name: challenge-config
+                  key: internal-secret
+          resources:
+            limits:
+              memory: "128Mi"
+              cpu: "250m"
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false

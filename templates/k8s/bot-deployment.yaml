@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bot
+  namespace: "{{CHALLENGE_NAME}}"
+  labels:
+    app: admin-bot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-bot
+  template:
+    metadata:
+      labels:
+        app: admin-bot
+    spec:
+      containers:
+        - name: bot
+          image: "enki-ctf/{{CHALLENGE_NAME}}-bot:latest"
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP_URL
+              value: "http://app:3000"
+            - name: FLAG
+              valueFrom:
+                configMapKeyRef:
+                  name: challenge-config
+                  key: flag
+            - name: ADMIN_TOKEN
+              valueFrom:
+                configMapKeyRef:
+                  name: challenge-config
+                  key: admin-token
+          resources:
+            limits:
+              memory: "512Mi"
+              cpu: "1000m"
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
