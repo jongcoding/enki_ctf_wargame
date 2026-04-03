@@ -5,8 +5,8 @@ QA 엔지니어로서 생성된 챌린지가 정상 동작하고 풀이 가능�
 
 ## 입력
 - PHASE 5에서 배포된 실행 중인 서비스
-- `challenges/<name>/test/solve.py`
-- `challenges/<name>/flag.txt`
+- `challenges/<category>-<name>/exploit/solver.py`
+- `challenges/<category>-<name>/README.md` (플래그 확인용)
 
 ## 검증 순서
 
@@ -37,8 +37,8 @@ docker exec <bot-container> curl -s http://internal:5000
 ### Check 3: 솔버 실행
 
 ```bash
-cd challenges/<name>/test
-python3 solve.py http://localhost:3000
+cd challenges/<category>-<name>/exploit
+python3 solver.py http://localhost:3000
 ```
 
 기대 출력: `[+] Flag: FLAG{...}`
@@ -46,15 +46,16 @@ python3 solve.py http://localhost:3000
 ### Check 4: 플래그 일치 확인
 
 ```bash
-# solve.py 출력의 플래그와 flag.txt 비교
-SOLVE_FLAG=$(python3 solve.py http://localhost:3000 2>/dev/null | grep -oP 'ENKI\{[^}]+\}')
-REAL_FLAG=$(cat ../flag.txt)
+# solver.py 출력의 플래그와 README.md의 플래그 비교
+cd challenges/<category>-<name>
+SOLVE_FLAG=$(python3 exploit/solver.py http://localhost:3000 2>/dev/null | grep -oP 'FLAG\{[^}]+\}')
+README_FLAG=$(grep -oP 'FLAG\{[^}]+\}' README.md | head -1)
 
-if [ "$SOLVE_FLAG" = "$REAL_FLAG" ]; then
+if [ "$SOLVE_FLAG" = "$README_FLAG" ]; then
     echo "[✓] 플래그 일치 - 검증 통과"
 else
     echo "[✗] 플래그 불일치"
-    echo "    기대: $REAL_FLAG"
+    echo "    기대: $README_FLAG"
     echo "    실제: $SOLVE_FLAG"
 fi
 ```
@@ -74,7 +75,7 @@ fi
   ✓ Challenge Verified Successfully
   Name: <name>
   Flag: FLAG{...}
-  Path: challenges/<name>/
+  Path: challenges/<category>-<name>/
 ═══════════════════════════════════════
 ```
 
@@ -85,7 +86,7 @@ fi
 실패 원인에 따라:
 - **서비스 불가**: PHASE 5로 돌아가 재배포
 - **솔버 실패**: PHASE 4로 돌아가 코드 수정
-- **플래그 불일치**: flag.txt 또는 solve.py 수정
+- **플래그 불일치**: README.md 또는 solver.py 수정
 - **품질 미달**: PHASE 3로 돌아가 재설계
 
 최대 3회 재시도 후에도 실패하면 사용자에게 수동 개입을 요청한다.
@@ -94,10 +95,10 @@ fi
 
 검증 완료 후:
 ```bash
-# docker-compose 정리
-cd challenges/<name>/docker
-docker-compose down
+# docker compose 정리
+cd challenges/<category>-<name>/prob/for_organizer
+docker compose down
 
 # k8s 정리 (배포한 경우)
-kubectl delete -k challenges/<name>/k8s/
+kubectl delete -k challenges/<category>-<name>/prob/for_organizer/k8s/
 ```

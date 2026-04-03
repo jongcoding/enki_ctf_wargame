@@ -4,7 +4,7 @@
 DevOps 엔지니어로서 생성된 챌린지를 빌드하고 배포한다.
 
 ## 입력
-- `challenges/<name>/` 디렉토리의 모든 생성 파일
+- `challenges/<category>-<name>/` 디렉토리의 모든 생성 파일
 
 ## 배포 순서
 
@@ -14,7 +14,7 @@ DevOps 엔지니어로서 생성된 챌린지를 빌드하고 배포한다.
 
 ```bash
 # 챌린지 디렉토리로 이동
-cd challenges/<name>
+cd challenges/<category>-<name>/prob/for_organizer
 
 # 메인 앱 빌드
 docker build -t enki-ctf/<name>-app:latest -f src/app/Dockerfile src/app/
@@ -34,13 +34,13 @@ docker build -t enki-ctf/<name>-internal:latest -f src/internal/Dockerfile src/i
 ### Step 2: 로컬 테스트 (docker-compose)
 
 ```bash
-cd challenges/<name>/docker
-docker-compose up -d
+cd challenges/<category>-<name>/prob/for_organizer
+docker compose up -d
 ```
 
 서비스 상태 확인:
 ```bash
-docker-compose ps
+docker compose ps
 # 모든 서비스가 Up 상태인지 확인
 
 # 메인 앱 접근 테스트
@@ -48,7 +48,7 @@ curl -s http://localhost:3000 | head -20
 ```
 
 실패 시:
-1. `docker-compose logs` 확인
+1. `docker compose logs` 확인
 2. 문제 수정
 3. 재시작
 
@@ -59,7 +59,7 @@ curl -s http://localhost:3000 | head -20
 kubectl cluster-info
 
 # 있으면 배포 진행
-cd challenges/<name>/k8s
+cd challenges/<category>-<name>/prob/for_organizer/k8s
 kubectl apply -k .
 
 # 배포 상태 확인

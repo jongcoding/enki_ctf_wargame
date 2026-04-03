@@ -13,14 +13,24 @@ CTF 문제 아키텍트로서 선택된 후보를 실제 배포 가능한 문제
 ## 설계 항목
 
 ### 1. 챌린지 메타데이터
+
+디렉토리 이름은 `<category>-<name>` 형식 (예: `web-sealed-board`, `web-cache-oracle`)
+
 ```yaml
-name: <kebab-case-name>
-title: <표시용 제목>
-category: web
+# info.yaml
+name: <문제 이름>
+category: <카테고리 소문자> (web, pwn, rev, crypto, ai, misc 등)
+description: |+
+  문제 설명
+
+  문제 설명 2
+```
+
+내부 설계용 메타 (DESIGN.md에 기록):
+```yaml
 difficulty: hell
 flag: FLAG{<랜덤 생성>}
-author: ENKI-CTF-Generator
-points: 1000
+author: <출제자 이름>
 ```
 
 ### 2. 아키텍처 설계
@@ -52,9 +62,55 @@ points: 1000
 
 ### 3. 출력 파일
 
-다음 3개 파일을 생성하라:
+다음 파일들을 생성하라:
 
-#### DESIGN.md
+#### info.yaml (`challenges/<category>-<name>/info.yaml`)
+```yaml
+name: <문제 이름>
+category: <카테고리 소문자>
+description: |+
+  <출제 지문 — 참가자에게 보이는 문제 설명>
+```
+
+#### README.md (`challenges/<category>-<name>/README.md`)
+
+아래 형식을 **반드시** 따른다:
+
+```markdown
+# [챌린지 이름]
+
+## 출제자
+<출제자 이름>
+
+## 문제 세팅 방법
+<로컬/서버 실행 방법, docker compose 명령어, 접속 URL 등>
+
+## 출제 지문
+<참가자에게 보이는 문제 설명/스토리>
+<접속 URL>
+
+## 문제 풀이
+
+### 1) 문제 요약
+<취약점 및 환경 요약>
+
+### 2) 공격 핵심 아이디어
+<핵심 취약점과 원리 상세 설명>
+
+### 3) 실제 공격 흐름
+<Step 1, Step 2, ... 단계별 풀이>
+
+### 4) 실행 절차
+<exploit 실행 방법, 명령어>
+
+### 5) 정리
+<문제의 의의, 교훈>
+
+## 플래그
+`FLAG{...}`
+```
+
+#### DESIGN.md (`challenges/<category>-<name>/prob/for_organizer/DESIGN.md`)
 ```markdown
 # [챌린지 이름] - 설계 문서
 
@@ -76,45 +132,3 @@ points: 1000
 ## 구현 명세
 (PHASE 4에서 참조할 기술 명세)
 ```
-
-#### README.md (참가자용)
-```markdown
-# [챌린지 제목]
-
-[문제 설명 - 힌트 없이 배경만]
-
-## Info
-- **Category**: Web
-- **Difficulty**: Hell
-- **Points**: 1000
-
-## Access
-- URL: http://<challenge-name>.ctf.local
-
-## Notes
-[최소한의 참고사항]
-```
-
-#### SOLUTION.md (출제자용)
-```markdown
-# [챌린지 이름] - Solution
-
-## 개요
-[풀이 요약]
-
-## 단계별 풀이
-### Step 1: ...
-### Step 2: ...
-...
-
-## 필요 도구
-[공격자 서버, 프록시 등]
-
-## 핵심 인사이트
-[어떤 관찰/실험이 결정적이었는지]
-
-## Flag
-`FLAG{...}`
-```
-
-파일 경로: `challenges/<name>/DESIGN.md`, `challenges/<name>/README.md`, `challenges/<name>/SOLUTION.md`

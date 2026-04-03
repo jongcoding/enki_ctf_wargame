@@ -6,10 +6,12 @@
 
 ## 핵심 규칙
 
-### 리서치 원칙
-- **리서치 깊이에 제한 없음**: 스펙 분석, 구현 차이 비교, 엣지케이스 조합, 미문서화 동작 탐색 모두 수행
-- 공식 스펙(W3C, WHATWG, RFC, IETF)을 직접 분석하여 모호한 영역, 정의되지 않은 동작, 구현체 간 차이를 발굴
-- 브라우저/프레임워크 소스코드, 커밋 히스토리, 이슈 트래커를 분석하여 보안 경계의 약점 식별
+### 리서치 원칙 (증거 기반 zero-day 발굴)
+- **증거 없는 추측 금지**: 스펙 원문 인용, 소스코드 인용, 패치 diff 분석 등 증거를 반드시 첨부
+- **스펙 원문 직접 읽기**: WebFetch로 WHATWG/W3C/RFC 원문을 가져와서 SHOULD/MAY/undefined 동작 식별
+- **구현 소스 직접 감사**: GitHub에서 Chromium/Firefox/Node.js 소스 파일을 직접 읽고 구현 차이 확인
+- **패치 갭 역분석**: 보안 패치 diff를 읽고, 패치가 못 고친 인접 영역/우회 경로/변종을 탐색 (zero-day 핵심)
+- **PoC 선행 설계**: 취약점 패턴마다 최소 PoC HTML/JS/CSS를 스케치하여 동작 가능성을 사전 검증
 - 기존에 공개된 적 없는 신규 취약점 클래스(novel vulnerability class)를 도출하는 것이 최우선 목표
 - 여러 기능/스펙의 교차점에서 발생하는 예측 불가능한 상호작용을 탐색
 
@@ -32,15 +34,25 @@
 ### 파일 구조
 - `prompts/` - 파이프라인 각 단계의 프롬프트 (Phase 0~6)
 - `templates/` - 챌린지 기본 템플릿 (수정하여 사용)
-- `challenges/` - 생성된 챌린지 저장 (각 문제별 디렉토리)
+- `challenges/` - 생성된 챌린지 저장 (Challenge POT 형식)
 - `scripts/` - 빌드/배포/테스트 스크립트
 
-### 챌린지 생성 시 규칙
-- 챌린지 이름은 kebab-case (예: `shadow-worker`, `cache-oracle`)
+### 챌린지 생성 시 규칙 (Challenge POT 형식)
+- 디렉토리 이름은 `분야-문제명` 형식 (예: `web-sealed-board`, `web-cache-oracle`)
 - 플래그 형식: `FLAG{...}`
-- 모든 챌린지는 docker-compose.yml(로컬)과 k8s 매니페스트(배포) 모두 포함
-- 솔버 스크립트(solve.py)는 반드시 포함
-- DESIGN.md에 리서치 출처, 발굴 과정, 평가 점수 기록
+- 산출물 디렉토리 구조:
+  ```
+  challenges/web-문제명/
+  ├── exploit/          # exploit 코드 (solver.py 등)
+  ├── README.md         # 출제자/세팅/지문/풀이/플래그
+  ├── info.yaml         # 자동화용 메타데이터
+  └── prob/
+      ├── for_organizer/ # 운영용 파일 (소스, Docker, k8s 등)
+      └── for_user/      # 참가자 배포 파일 (optional)
+  ```
+- `info.yaml`에 name, category, description 포함
+- `README.md`에 출제자, 문제 세팅 방법, 출제 지문, 문제 풀이(writeup), 플래그 포함
+- 웹앱의 HTML/CSS/JS 템플릿은 `prob/for_organizer/src/app/templates/` 에 분리하여 정리
 
 ### 코드 스타일
 - 문제 소스코드: 100줄 이하 권장 (짧을수록 좋음)
