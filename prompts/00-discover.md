@@ -26,11 +26,18 @@ zero-day급 취약점 패턴을 발굴하는 것이 목표다.
 `{{theme}}`의 공격 표면을 매핑하면서, 분석에 필요한 **스펙 원문 URL을 수집**한다.
 
 **수행 항목**:
-1. theme과 관련된 **모든 웹 API, 브라우저 기능, 프로토콜, 정책 메커니즘**을 나열
-2. 각 요소의 **공식 스펙 URL**을 특정 (WHATWG, W3C, RFC, IETF)
-3. 보안 경계(security boundary) 식별: origin, process, permission, policy
-4. 요소 간 상호작용 지점을 매트릭스로 정리
+1. theme과 관련된 **모든 API, 프로토콜, 런타임, 정책 메커니즘**을 나열
+   - Web: 브라우저 API, HTTP, WebSocket, CSP, CORS, Cookie
+   - Cloud/Infra: K8s API (CSI, CNI, RBAC, NetworkPolicy, PV/PVC), container runtime, mount 시스템콜
+   - Protocol: SMB, NFS, gRPC, DNS, TLS 핸드셰이크
+2. 각 요소의 **공식 스펙/소스 URL**을 특정
+   - Web: WHATWG, W3C, RFC, IETF
+   - Cloud: K8s KEP, CSI spec, CNI spec, OCI runtime spec
+   - OS/Kernel: Linux man pages, kernel source (fs/smb/, net/), mount.cifs source
+3. 보안 경계(security boundary) 식별: origin, process, permission, policy, namespace, RBAC, NetworkPolicy
+4. 요소 간 상호작용 지점을 매트릭스로 정리 (**계층을 넘나드는 것 포함**)
 5. 각 상호작용 지점의 보안 검증이 **어느 계층**에서 수행되는지 식별
+   - 특히: 계층 A에서 검증하지만 계층 B에서 우회 가능한 지점
 
 **도구 사용**:
 - WebSearch: 스펙 URL, 관련 API 목록 수집
@@ -75,20 +82,24 @@ Layer 1에서 수집한 스펙 URL의 **관련 섹션을 직접 읽고** 보안 
 
 **수행 항목**:
 1. **소스코드 직접 읽기** — WebFetch로 GitHub의 raw 파일을 가져오라
-   - Chromium/Blink: `https://raw.githubusercontent.com/chromium/chromium/main/third_party/blink/renderer/...`
-   - Firefox/Gecko: `https://raw.githubusercontent.com/nicolo-ribaudo/tc39-proposal-.../` 또는 Mozilla searchfox
-   - Node.js: `https://raw.githubusercontent.com/nodejs/node/main/lib/...`
-   - 주요 프레임워크: Express, Flask 등의 관련 미들웨어 소스
+   - **Web**: Chromium/Blink, Firefox/Gecko (searchfox), Node.js, Deno
+   - **Cloud/K8s**: `kubernetes/kubernetes` (pkg/), `kubernetes-csi/*` (driver source), `projectcalico/*`, `flannel-io/*`
+   - **Runtime**: containerd, runc, cri-o, Docker Engine
+   - **OS/Kernel**: Linux CIFS client (`fs/smb/client/`), mount utilities (`util-linux`, `cifs-utils`)
+   - **Framework**: Express, Flask, Django 등의 관련 미들웨어 소스
+   - **프로토콜 구현**: Impacket (SMB/NTLMSSP), smbclient, gRPC 라이브러리
 
 2. Layer 2의 각 스펙 갭에 대해:
-   - **Chromium이 어떻게 구현했는지** 해당 소스 파일/함수를 읽어라
-   - **Firefox가 어떻게 구현했는지** 해당 소스 파일/함수를 읽어라
+   - **구현체 A가 어떻게 처리하는지** 해당 소스 파일/함수를 읽어라
+   - **구현체 B가 어떻게 처리하는지** 해당 소스 파일/함수를 읽어라
    - **두 구현의 차이점**을 코드 레벨에서 식별
    - 특히: 경계 조건 처리, 에러 핸들링, 디폴트 값, 파싱 순서
+   - 특히: **에러 메시지에 포함되는 정보** (마스킹 누락, 상세 에러)
+   - 특히: **elevated privilege로 실행되는 코드 경로** (CSI node plugin, kubelet 등)
 
 3. 차이가 발견되면:
    - **어떤 입력**에서 다르게 동작하는지 특정
-   - **보안 영향**: 이 차이가 SOP 우회, 정보 유출, 권한 상승으로 이어지는지 분석
+   - **보안 영향**: 이 차이가 SOP 우회, 정보 유출, 권한 상승, credential 탈취로 이어지는지 분석
    - **exploit 시나리오**: 공격자가 이 차이를 어떻게 활용할 수 있는지
 
 **검색 보조 쿼리**:
@@ -144,13 +155,43 @@ Layer 2-4에서 발견한 개별 갭/차이를 **조합**하여 새로운 공격
    - 기능 A의 보안 가정이 기능 B와 결합했을 때 깨지는가?
    - 기능 A가 만드는 상태를 기능 B가 예상 못하는 방식으로 소비하는가?
    - 패치가 막은 경로를 다른 기능을 경유해서 우회할 수 있는가?
-4. 특히 다음 패턴에 주목:
-   - **파서 차이 체이닝**: URL 파서 ↔ HTML 파서 ↔ CSS 파서 간 해석 차이
-   - **상태 혼란 체이닝**: 컴포넌트 A의 상태 전이가 컴포넌트 B의 보안 검증을 무력화
-   - **시간 의존 체이닝**: 비동기 콜백 순서, GC 타이밍, 이벤트 루프 인터리빙
-   - **권한 혼동 체이닝**: 신뢰 체인에서 중간자의 권한 오남용
-   - **캐시/메모이제이션 오염**: 보안 결정에 영향을 주는 캐시를 오염시키는 경로
-   - **직렬화/역직렬화 차이**: 같은 데이터를 다른 계층이 다르게 해석
+4. 특히 다음 패턴에 주목 (카테고리 불문 — web, cloud, infra 모두 적용):
+
+   **파싱/해석 차이 체이닝**:
+   - URL 파서 ↔ HTML 파서 ↔ CSS 파서 간 해석 차이
+   - YAML/JSON 파서 간 차이 (K8s manifest 주입)
+   - 바이너리 프로토콜 파서 간 차이 (SMB, gRPC, protobuf)
+
+   **크로스레이어 체이닝** ★:
+   - Web 앱 → API 서버 → 인프라 컴포넌트 → 커널/OS → 네트워크 프로토콜
+   - 예: Flask API → K8s PV 생성 → CSI driver → mount.cifs → SMB2 NTLMSSP
+   - 예: 웹 프록시 → 백엔드 서비스 → 내부 API → 데이터베이스
+   - 각 계층의 보안 가정이 다른 계층에서 깨지는 지점을 찾아라
+
+   **에러 메시지 / 부채널 정보 누출**:
+   - 에러 메시지에서 민감 정보가 마스킹 안 되는 필드 (예: mount error의 domain 비마스킹)
+   - 스택트레이스, 디버그 출력, 로그 메시지에서 의도치 않은 정보 노출
+   - 타이밍 차이, 응답 크기 차이 등 부채널
+
+   **프로토콜 레벨 조작**:
+   - HTTP request smuggling/desync
+   - WebSocket 프레임 조작
+   - SMB/NFS/gRPC 등 바이너리 프로토콜 핸드셰이크 조작
+   - 프로토콜의 "정상 응답"을 조작하여 클라이언트가 credential을 전송하게 유도
+
+   **권한 경계 넘기**:
+   - CORS/CSP → SSRF → 내부 API 접근
+   - RBAC → cross-namespace Secret 참조 → CSI credential 탈취
+   - 신뢰 체인에서 중간자의 elevated privilege 악용 (웹앱이 admin으로 리소스 생성)
+
+   **상태/타이밍 체이닝**:
+   - 비동기 콜백 순서, race condition, 이벤트 루프 인터리빙
+   - NS/리소스 삭제 순서 (NetworkPolicy가 Pod보다 먼저 삭제)
+   - 캐시/메모이제이션 오염으로 보안 결정 무력화
+
+   **직렬화/역직렬화 차이**:
+   - 같은 데이터를 다른 계층이 다르게 해석
+   - mount options 구성 (username/password/domain → 커널이 각각 다르게 처리)
 
 **출력**: 교차 엣지케이스 목록 + exploit 체인 시나리오
 
@@ -168,14 +209,50 @@ Layer 2-5에서 도출한 후보를 **직접 실험하여 동작을 확인**하�
    - Docker/k3s/minikube 등으로 로컬 테스트 환경 생성
    - 또는 최소 HTML/JS/CSS + 로컬 서버 구성
    - 또는 `kubectl`/`curl`/스크립트로 API 레벨 테스트
+   - 프로토콜 레벨: raw socket 서버 구현 (SMB, gRPC 등)
 2. **PoC 코드를 작성하고 실제로 실행**하라:
    - 스케치가 아닌 **동작하는 코드**
-   - 실행 결과를 기록 (stdout, HTTP 응답, 상태 변화 등)
+   - 실행 결과를 기록 (stdout, HTTP 응답, 상태 변화, 패킷 캡처 등)
    - 성공/실패를 명확히 판정
 3. 실험 결과에 따라 후보를 분류:
    - **실험 성공**: 예상대로 동작함 → 후보 확정
    - **부분 성공**: 일부만 동작, 추가 조건 필요 → 조건 기록 후 보류
-   - **실험 실패**: 동작하지 않음 → 후보 제거 (원인 분석 기록)
+   - **실험 실패**: 동작하지 않음 → **6-A2 실패 기반 발견 루프로 진입**
+
+#### 6-A2. 실패 기반 발견 루프 (Failure-Driven Discovery) ★★★
+
+**가장 novel한 발견은 실패에서 나온다.** 실험이 실패했을 때 "후보 제거"가 아니라
+**"왜 실패했는지"를 파고들면 문서화 안 된 런타임 동작을 발견**할 수 있다.
+
+패턴:
+```
+시도 → 실패 → 에러 분석 → "왜?" → 다른 방식 시도 → 또 실패 → 더 깊이 분석 → 발견!
+```
+
+실제 예시 (ShareBox에서 발생한 것들):
+- SPNEGO로 NTLMSSP Challenge 전송 → `blob signature incorrect` → 왜? → raw NTLMSSP로 시도 → 성공
+  → **발견: 커널 CIFS는 특정 조건에서 SPNEGO를 거부하고 raw NTLMSSP만 수락**
+- SMB 3.1.1로 Negotiate Response 전송 → 클라이언트가 Auth 안 보냄 → 왜? → preauth integrity hash chain 불일치
+  → **발견: vers=2.1 mount option으로 강제해야 rogue 서버가 핸드셰이크 완성 가능**
+- mount error에서 `domain=API_KEY` 보임 → 하지만 `password=<masked>` → 왜 domain만?
+  → **발견: mount.cifs의 마스킹 로직이 password만 처리하고 domain은 누락**
+
+**수행 항목**:
+1. 실험 실패 시 **즉시 제거하지 마라**. 에러 메시지를 정밀 분석:
+   - 정확한 에러 메시지/코드를 기록
+   - 커널 로그 (`dmesg`), 애플리케이션 로그, 패킷 덤프 확인
+   - 에러가 발생하는 정확한 코드 경로를 소스에서 추적
+2. **"다른 방식으로 같은 목표를 달성할 수 있는가?"** 를 시도:
+   - 프로토콜 버전/옵션 변경 (예: vers=2.1 vs 3.1.1)
+   - 래퍼 제거/추가 (예: SPNEGO 제거 → raw NTLMSSP)
+   - 다른 인코딩/포맷 (예: YAML vs JSON, UTF-8 vs UTF-16)
+   - 다른 진입점 (예: mount error 대신 프로토콜 캡처)
+3. **성공/실패 조건의 정확한 경계**를 찾아라:
+   - 어떤 파라미터를 바꾸면 성공/실패가 전환되는지
+   - 이 경계가 문서화되어 있는지 (대부분 안 되어있음 = novel 발견)
+4. 문서화 안 된 동작을 발견했으면 **그 자체가 취약점 클래스**일 수 있다:
+   - "이 동작을 공격자가 악용하면 어떻게 되는가?"
+   - "이 동작을 알고 있는 사람이 얼마나 되는가?" (검색으로 확인)
 
 #### 6-B. 신규성 검증 루프 (Novelty Verification Loop)
 실험 성공한 각 후보에 대해 **기존에 정말 보고된 적 없는지** 철저히 검증:
