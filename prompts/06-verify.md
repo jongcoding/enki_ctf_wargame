@@ -67,6 +67,57 @@ fi
 2. **README.md 리뷰**: 참가자에게 과도한 정보가 주어지지 않는지
 3. **난이도 검증**: 풀이 경로가 충분히 복잡한지
 
+### Check 6: 정직한 난이도 자가평가 (과대평가 방지)
+
+hell이라고 라벨링하기 전에 다음을 반드시 답하라:
+
+```
+1. genuinely hard한 실행 단계 수: ___개
+   (화이트박스 기준 — 소스를 다 봐도 어려운 단계만 셈)
+2. 참조 구현 존재 여부: Y/N
+   (Impacket, smbclient 등 오픈소스로 참고 가능한가?)
+3. 로컬 테스트 가속 가능 여부: Y/N
+   (참가자가 자기 PC에서 먼저 디버깅할 수 있는가?)
+4. 예상 풀이 시간:
+   - 강한 솔로: ___h
+   - CTF 팀 (3-4명): ___h
+   - 평균 솔로: ___h
+5. "이건 hell이 아니라 hard 아닌가?" 반박:
+   ___
+6. 멀티팀 운영 가능 여부: Y/N
+   - 오염 없이 동시 운영 가능한가?
+   - NS 파괴 등 다른 팀에 영향 주는 행위 없이 풀 수 있는가?
+```
+
+**난이도 판정 기준**:
+- genuinely hard 단계 1개 + 참조 구현 있음 = **Hard (상)** (hell 아님)
+- genuinely hard 단계 2개+ + 참조 구현 없거나 적용 어려움 = **Hell (하)**
+- genuinely hard 단계 3개+ + 문서화 안 된 발견 필요 = **Hell (중)**
+- genuinely hard 단계 4개+ + 멀티도메인 + 비결정적 = **Hell (상)**
+
+### Check 7: 멀티팀 운영 검증 (해당 시)
+
+멀티팀으로 배포하는 경우:
+```bash
+# 팀 2개 등록
+curl -X POST http://TARGET/api/register -d '{"name":"team1","password":"p1"}'
+curl -X POST http://TARGET/api/register -d '{"name":"team2","password":"p2"}'
+
+# team1의 행위가 team2에 영향 주지 않는지 확인
+# team1이 pod 생성 → team2 kubectl get pods에서 안 보이는지
+# team1이 PV 생성 → team2의 Secret이 노출되지 않는지
+# team1이 NS 조작 → team2 환경이 정상인지
+```
+
+### Check 8: 배포 환경 호환성 검증
+
+```bash
+# 타겟 배포 환경에서 필수 커널 기능 확인
+ssh TARGET_SERVER "cat /proc/filesystems | grep cifs"      # cifs 필요 시
+ssh TARGET_SERVER "iptables --version"                       # iptables 필요 시
+ssh TARGET_SERVER "cat /sys/fs/cgroup/cgroup.controllers"   # cgroup v2 확인
+```
+
 ## 검증 결과 처리
 
 ### 모두 통과한 경우

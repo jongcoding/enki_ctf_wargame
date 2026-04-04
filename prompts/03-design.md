@@ -59,6 +59,20 @@ author: <출제자 이름>
 - 어떤 부분이 상위권만 풀 수 있게 만드는지
 - 어떤 함정/미스디렉션이 있는지
 - 시간 투자가 필요한 부분은 어디인지
+- **화이트박스 기준**: 소스를 다 봐도 genuinely hard한 실행 단계가 2개 이상인가?
+- **참조 구현 보정**: 참가자가 참고할 수 있는 오픈소스가 있으면 난이도 하락 감안
+
+**배포 모드 설계** (ShareBox 교훈):
+- **단일팀**: docker-compose 원클릭 배포
+- **멀티팀**: 팀별 격리 방식 결정 (per-team NS vs per-team 컨테이너)
+  - 오염 방지: NS 파괴 없이 풀 수 있는 구조인가?
+  - 리소스 제한: ResourceQuota, LimitRange 필요 여부
+  - 자동 정리: zombie pod/PV cleanup
+  - 가입 시스템: 팀 등록 시 환경 자동 생성
+- **대회 플랫폼**: Dreamhack/CTFd 호환성
+  - Firecracker 커널 제약 (cifs, iptables, vxlan, cgroup)
+  - allow_outgoing 여부
+  - 이미지 pre-download (skopeo)
 
 ### 3. 출력 파일
 
